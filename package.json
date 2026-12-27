@@ -1,0 +1,26 @@
+{
+  "name": "ashby-homeostat-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pocket homeostat: a small Android toy based on W. Ross Ashby's homeostat",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "shadow-cljs watch app",
+    "release": "shadow-cljs release app",
+    "sync": "npm run release && cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "shadow-cljs": "^3.7.1"
+  }
+}
