@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pocket homeostat</string>
+    <string name="title_activity_main">Pocket homeostat</string>
+    <string name="package_name">io.github.dfornika.homeostat</string>
+    <string name="custom_url_scheme">io.github.dfornika.homeostat</string>
+</resources>
