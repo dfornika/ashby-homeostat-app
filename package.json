@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "shadow-cljs watch app",
+    "test": "shadow-cljs clj-run homeostat.jvm-test-runner/main && shadow-cljs compile test && node out/test.js",
     "release": "shadow-cljs release app",
     "sync": "npm run release && cap sync android",
     "apk": "npm run sync && cd android && ./gradlew assembleDebug"

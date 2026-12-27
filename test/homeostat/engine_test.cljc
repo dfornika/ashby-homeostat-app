@@ -1,0 +1,97 @@
+(ns homeostat.engine-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [homeostat.engine :as e]))
+
+(defn- run-for
+  "Steps state at 60 frames a second for secs seconds."
+  [state secs]
+  (reduce (fn [s _] (e/step s (/ 1.0 60))) state (range (long (* secs 60)))))
+
+(defn- run-until-stable
+  [state max-secs]
+  (loop [s state]
+    (if (or (:stable? s) (> (:t s) max-secs)) s (recur (e/step s (/ 1.0 60))))))
+
+(deftest create-is-repeatable
+  (is (= (e/create 42) (e/create 42)))
+  (is (not= (:w (e/create 1)) (:w (e/create 2)))))
+
+(deftest random-numbers-match-mulberry32
+  ;; Fixed values, so the JVM and JavaScript builds are checked against the
+  ;; same numbers.
+  (let [s (e/create 7)]
+    (is (= 4 (count (:w s))))
+    (is (every? #(= 4 (count %)) (:w s)))
+    (is (every? #(and (>= % -1.0) (< % 1.0)) (flatten (:w s))))
+    (is (= [-1.0 -1.0 -1.0 -1.0] (mapv #(get-in s [:w % %]) (range 4))))
+    ;; Golden values, worked out on the JVM. The same test in JavaScript
+    ;; checks that both platforms make the same random numbers.
+    (is (= 391695981 (:rng s)))
+    (is (= -0.43958240654319525 (get-in s [:w 0 1])))
+    (is (= -0.8733996128663422 (get-in s [:x 0])))
+    (is (= 13 (:clicks (run-for s 10))))))
+
+(deftest same-seed-same-run
+  (is (= (run-for (e/create 9) 10) (run-for (e/create 9) 10))))
+
+(deftest needles-stay-on-the-dial
+  (let [end (get-in e/default-params [:end])]
+    (doseq [seed (range 10)]
+      (let [s (run-for (-> (e/create seed) (e/kick 0 50.0) (e/kick 2 -50.0)) 5)]
+        (is (every? #(<= (- end) % end) (:x s)))))))
+
+(deftest a-lone-unit-settles
+  ;; One unit with only its own fixed weight is a damped spring.
+  (let [s (run-for (e/create 3 {:units 1}) 20)]
+    (is (< (abs (first (:x s))) 1e-3))
+    (is (:stable? s))
+    (is (zero? (:clicks s)))))
+
+(deftest kick-adds-velocity
+  (let [s (e/create 5)]
+    (is (= (+ (get-in s [:v 2]) 2.5) (get-in (e/kick s 2 2.5) [:v 2])))))
+
+(deftest a-unit-held-out-clicks-after-the-dwell
+  (let [s0    (-> (e/create 11 {:units 1 :damping 0.0 :self-weight 0.0})
+                  (assoc :x [1.4] :v [0.0]))
+        dwell (get-in s0 [:params :dwell])
+        early (run-for s0 (* 0.5 dwell))
+        late  (run-for s0 (+ dwell 0.05))]
+    (is (zero? (:clicks early)))
+    (is (= 1 (:clicks late)))
+    (is (some? (get-in late [:clicked-at 0])))
+    (is (e/flashing? late 0))))
+
+(deftest rewiring-keeps-the-self-weight
+  (let [s (run-until-stable (e/create 21) 120)]
+    (is (pos? (:clicks s)) "seed 21 needs to hunt for this test to mean much")
+    (is (= [-1.0 -1.0 -1.0 -1.0] (mapv #(get-in s [:w % %]) (range 4))))))
+
+(deftest ultrastability
+  (testing "every seed finds a stable wiring within two minutes"
+    (doseq [seed (range 25)]
+      (let [s (run-until-stable (e/create seed) 120)]
+        (is (:stable? s) (str "seed " seed " did not settle"))
+        (is (every? #(e/in-zone? s %) (range 4)))))))
+
+(deftest hunt-clicks-start-over-after-calm
+  (let [s (run-until-stable (e/create 21) 120)
+        n (:hunt-clicks s)]
+    (is (= n (:clicks s)))
+    (is (:settled? s))
+    ;; Pin needle 0 past the limit: the next click starts a new hunt.
+    (let [pinned (loop [s (assoc s :x (assoc (:x s) 0 1.5)), k 0]
+                   (if (or (> (:clicks s) n) (> k 600))
+                     s
+                     (recur (-> s (assoc-in [:x 0] 1.5) (e/step (/ 1.0 60))) (inc k))))]
+      (is (= (inc n) (:clicks pinned)))
+      (is (= 1 (:hunt-clicks pinned))))))
+
+(deftest reset-keeps-params
+  (let [s (e/create 1 {:damping 2.0})]
+    (is (= 2.0 (get-in (e/reset s 2) [:params :damping])))
+    (is (= (e/create 2 {:damping 2.0}) (e/reset s 2)))))
+
+(deftest big-frame-gaps-are-capped
+  (let [s (e/step (e/create 4) 10.0)]
+    (is (< (:t s) 0.2))))
