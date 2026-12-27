@@ -1,9 +1,13 @@
 :root {
   color-scheme: dark;
   --bg: #1d1b16;
+  --panel: #2a2720;
   --fg: #f1ead8;
   --muted: #a89f8a;
   --accent: #d9a441;
+  --zone: #3d5a45;
+  --warn: #e0674a;
+  --ok: #7fbf8a;
 }
 
 * { box-sizing: border-box; }
@@ -14,28 +18,76 @@ html, body {
   background: var(--bg);
   color: var(--fg);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-#root {
+.homeostat {
   min-height: 100%;
-  padding: calc(env(safe-area-inset-top) + 2rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem);
+  padding: calc(env(safe-area-inset-top) + 1.5rem) 1rem calc(env(safe-area-inset-bottom) + 1.5rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 1.25rem;
   text-align: center;
-  gap: 1.5rem;
 }
 
-h1 { margin: 0; font-weight: 600; letter-spacing: 0.02em; }
+h1 { margin: 0; font-weight: 600; letter-spacing: 0.02em; font-size: 1.6rem; }
 
-.placeholder { color: var(--muted); max-width: 22rem; line-height: 1.5; margin: 0; }
+.dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: min(100%, 26rem);
+}
 
-.dial { width: 9rem; height: 9rem; }
-.dial circle { fill: none; stroke: var(--muted); stroke-width: 3; }
-.dial line { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+.dial {
+  aspect-ratio: 1;
+  padding: 0.4rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--panel);
+  touch-action: manipulation;
+  cursor: pointer;
+}
 
-button {
+.dial svg { width: 100%; height: 100%; display: block; }
+.dial .track { fill: none; stroke: #4a463c; stroke-width: 5; stroke-linecap: round; }
+.dial .zone { fill: none; stroke: var(--zone); stroke-width: 5; stroke-linecap: round; }
+.dial .needle { stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
+.dial .hub { fill: var(--accent); }
+.dial .label { fill: var(--muted); font-size: 9px; }
+.dial.out .needle { stroke: var(--warn); }
+.dial.out .hub { fill: var(--warn); }
+
+.dial.flash { animation: flash 0.35s ease-out; }
+@keyframes flash {
+  from { background: #6b5320; }
+  to   { background: var(--panel); }
+}
+
+.status {
+  margin: 0;
+  min-height: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.status.stable { color: var(--fg); }
+
+.badge {
+  background: var(--ok);
+  color: var(--bg);
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+
+.hint { color: var(--muted); max-width: 24rem; line-height: 1.45; margin: 0; font-size: 0.9rem; }
+
+.rewire {
   font: inherit;
   color: var(--bg);
   background: var(--accent);
@@ -43,5 +95,3 @@ button {
   border-radius: 999px;
   padding: 0.6rem 1.4rem;
 }
-
-.platform { color: var(--muted); font-size: 0.85rem; margin: 0; }

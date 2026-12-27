@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository
-          key: m2-${{ hashFiles('shadow-cljs.edn') }}
+          key: m2-${{ hashFiles('shadow-cljs.edn', 'package-lock.json') }}
 
       - name: Pick version
         run: |
@@ -62,6 +62,15 @@ jobs:
           fi
 
       - run: npm ci
+
+      - name: Engine tests on the JVM
+        run: npx shadow-cljs clj-run homeostat.jvm-test-runner/main
+
+      - name: Engine tests in JavaScript
+        run: |
+          npx shadow-cljs compile test
+          node out/test.js
+
       - run: npx shadow-cljs release app
       - run: npx cap sync android
 
