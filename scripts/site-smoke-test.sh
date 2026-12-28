@@ -29,7 +29,7 @@ for text in "The pocket homeostat" "Springs and coupling" "Ultrastability" \
   grep -qF -- "$text" <<<"$dom" || fail "Missing \"$text\""
 done
 
-dials=$(grep -o 'class="dial' <<<"$dom" | wc -l)
+dials=$(grep -oE 'class="dial[ "]' <<<"$dom" | wc -l)
 [ "$dials" -eq 4 ] || fail "Expected 4 dials, found $dials"
 
 echo "ok: the page drew its text, math and four dials"
