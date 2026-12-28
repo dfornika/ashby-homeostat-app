@@ -6,3 +6,5 @@ public/js/
 *.keystore
 .DS_Store
 out/
+site/js/
+site/vendor/
