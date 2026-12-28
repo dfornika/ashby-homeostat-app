@@ -25,6 +25,25 @@ ultrastability, adapting to a lasting change rather than just a knock.
 
 In a desktop browser there's no motion sensor, so a Shake button stands in.
 
+## The web page
+
+The same homeostat also runs in a browser, set in an explanation of what it
+is and what to watch for, styled like the
+[Introduction to Cybernetics companion](https://dfornika.github.io/intro_to_cybernetics/)
+with [Tufte CSS](https://edwardtufte.github.io/tufte-css/). It is published to
+GitHub Pages from `main` at https://dfornika.github.io/ashby-homeostat-app/
+(Settings → Pages → Source must be set to **GitHub Actions**).
+
+Taps work everywhere. Tilt and shake work in browsers that share the motion
+sensor: Chrome on Android does so without asking, and Safari on iOS asks
+first, through a "Use motion sensor" button.
+
+```sh
+npm run site:dev     # live-reloading page at http://localhost:8081
+npm run site         # release build into site/
+npm run site:smoke   # check the release build in headless Chrome
+```
+
 ## How the model works
 
 `src/homeostat/engine.cljc` is pure data in, data out, and runs on the JVM and
@@ -103,10 +122,15 @@ npx cap open android # open the Android project in Android Studio
 
 - `src/homeostat/engine.cljc`: the homeostat model.
 - `src/homeostat/phone.cljs`: motion sensor in, haptic buzz out.
-- `src/homeostat/app.cljs`: the frame loop and the UIx dials.
+- `src/homeostat/ui.cljs`: the frame loop hook and the UIx dials, shared by
+  both front ends.
+- `src/homeostat/app.cljs`: the phone app.
+- `src/homeostat/site.cljs` and `site/`: the explainer page for GitHub Pages.
 - `test/homeostat/engine_test.cljc`: engine tests, run on both platforms.
 - `public/`: `index.html`, CSS, and the compiled `js/` (not committed).
 - `capacitor.config.json`: app id `io.github.dfornika.homeostat`, web dir `public`.
 - `android/`: the native project made by `npx cap add android`, committed.
 - `.github/workflows/android.yml`: builds the APK on every push and pull
   request, and attaches it to releases.
+- `.github/workflows/pages.yml`: builds and checks the web page on every push
+  and pull request, and publishes it from `main`.

@@ -106,3 +106,20 @@
                 (on-shake (clamp 1.0 2.0 (/ s shake-threshold)))))))]
     (.addEventListener js/window "devicemotion" handler)
     #(.removeEventListener js/window "devicemotion" handler)))
+
+(defn motion-needs-permission?
+  "True in browsers that only share motion after a tap and a yes, such as
+  Safari on iOS. Android's WebView and Chrome don't ask."
+  []
+  (and (exists? js/DeviceMotionEvent)
+       (fn? (.-requestPermission js/DeviceMotionEvent))))
+
+(defn request-motion-permission!
+  "Asks for the motion sensor where the browser needs it. Must run from a
+  tap. Returns a promise of true when motion events may flow."
+  []
+  (if (motion-needs-permission?)
+    (-> (.requestPermission js/DeviceMotionEvent)
+        (.then #(= % "granted"))
+        (.catch (fn [_] false)))
+    (js/Promise.resolve true)))

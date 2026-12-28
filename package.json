@@ -12,7 +12,10 @@
     "test": "shadow-cljs clj-run homeostat.jvm-test-runner/main && shadow-cljs compile test && node out/test.js",
     "release": "shadow-cljs release app",
     "sync": "npm run release && cap sync android",
-    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug",
+    "site:dev": "node scripts/copy-site-assets.mjs && shadow-cljs watch site",
+    "site": "node scripts/copy-site-assets.mjs && shadow-cljs release site",
+    "site:smoke": "scripts/site-smoke-test.sh"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -23,6 +26,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
-    "shadow-cljs": "^3.7.1"
+    "shadow-cljs": "^3.7.1",
+    "katex": "0.19.1",
+    "tufte-css": "1.9.0"
   }
 }

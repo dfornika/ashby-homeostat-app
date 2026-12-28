@@ -1,0 +1,143 @@
+/* Additions on top of tufte.css, in the same spirit as the
+   intro_to_cybernetics companion site: serif text, thin rules, colour only
+   where it carries meaning. */
+
+:root {
+  --ink: #111;
+  --paper: #fffff8;
+  --faint: #888;
+  --rule: #bbb;
+  --accent: #a00000;   /* Tufte's red, used for "the thing to look at" */
+  --zone: #3d6a99;
+  --flash: #f3e2c0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ddd;
+    --paper: #151515;
+    --faint: #888;
+    --rule: #555;
+    --accent: #ff6b5e;
+    --zone: #7fa9d6;
+    --flash: #4a3a1c;
+  }
+}
+
+footer.site-footer {
+  margin: 4rem 0 3rem;
+  width: 55%;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+}
+
+footer.site-footer p { font-size: 1.1rem; width: 100%; }
+
+/* tufte.css restarts sidenote numbers in every section; number them
+   through the whole page instead. */
+article { counter-reset: sidenote-counter; }
+article section { counter-reset: none; }
+
+/* ---- Math ---- */
+
+.math-display { width: 55%; font-size: 1.4rem; margin: 1.2rem 0; overflow-x: auto; }
+.katex { font-size: 1.05em; }
+.sidenote .katex, .marginnote .katex { font-size: 1em; }
+
+/* ---- The demo ---- */
+
+figure.demo { width: 55%; margin: 1.5rem 0 2rem; }
+
+.dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  max-width: 26rem;
+}
+
+.dial {
+  aspect-ratio: 1;
+  padding: 0.3rem;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.dial:hover { border-color: var(--ink); }
+.dial svg { width: 100%; height: 100%; display: block; }
+.dial .track { fill: none; stroke: var(--rule); stroke-width: 3; stroke-linecap: round; }
+.dial .zone { fill: none; stroke: var(--zone); stroke-width: 3; stroke-linecap: round; opacity: 0.6; }
+.dial .needle { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.dial .hub { fill: var(--ink); }
+.dial .label {
+  fill: var(--faint);
+  font-size: 10px;
+  font-style: italic;
+  font-family: et-book, Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+.dial.out .needle { stroke: var(--accent); }
+.dial.out .hub { fill: var(--accent); }
+
+.dial.flash { animation: flash 0.35s ease-out; }
+@keyframes flash {
+  from { background: var(--flash); border-color: var(--accent); }
+  to   { background: transparent; }
+}
+
+.status {
+  width: 100%;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0.4rem;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--faint);
+}
+
+.status.stable { color: var(--ink); }
+
+.badge {
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  padding: 0 0.5rem;
+}
+
+.motion { display: flex; align-items: center; gap: 0.8rem; max-width: 26rem; }
+.motion .hint { width: auto; margin: 0; font-size: 1.2rem; color: var(--faint); font-style: italic; }
+.level { width: 2.6rem; height: 2.6rem; flex: none; }
+.level-ring { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+.level-centre { fill: none; stroke: var(--zone); stroke-width: 1.2; }
+.level-dot { fill: var(--ink); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+
+button.action {
+  font-family: inherit;
+  font-size: 1.15rem;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.05rem 0.6rem;
+  cursor: pointer;
+}
+
+button.action:hover { border-color: var(--ink); }
+button.action.quiet { border-color: transparent; font-style: italic; color: var(--faint); }
+button.action.quiet:hover { color: var(--ink); }
+
+/* ---- Narrow screens: follow tufte.css and use the full width ---- */
+
+@media (max-width: 760px) {
+  figure.demo, .math-display, footer.site-footer { width: 100%; }
+}
