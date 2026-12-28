@@ -1,7 +1,8 @@
 (ns homeostat.app
   "The app shell and UI: a frame loop driving the engine, and four dials."
   (:require [homeostat.engine :as engine]
-            [uix.core :refer [defui $ use-state use-effect]]
+            [homeostat.phone :as phone]
+            [uix.core :refer [defui $ use-state use-effect use-ref]]
             [uix.dom]))
 
 ;; ---------------------------------------------------------------------------
@@ -55,28 +56,79 @@
       (if (zero? hunt-clicks) "as first wired" (str "after " clicks))
       (str "Hunting · " clicks))))
 
+(defui level-bubble
+  "A small spirit level showing the tilt the needles feel."
+  [{:keys [tilt-x tilt-y]}]
+  ($ :svg.level {:viewBox "-20 -20 40 40" :aria-hidden true}
+     ($ :circle.level-ring {:r 18})
+     ($ :circle.level-centre {:r 3})
+     ($ :circle.level-dot {:cx (* 15 tilt-x) :cy (* -15 tilt-y) :r 4})))
+
+(defn- motion-text [status]
+  (case status
+    :live    "Tilt the phone to push the needles, or shake it."
+    :none    "No motion sensor here, so use Shake."
+    "Waiting for the motion sensor…"))
+
 ;; ---------------------------------------------------------------------------
 ;; App
 
 (defn- new-seed [] (js/Date.now))
 
+(def no-sensor-after-ms
+  "How long to wait for a motion reading before showing the Shake button."
+  2000)
+
 (defui app []
-  (let [[state set-state!] (use-state #(engine/create (new-seed)))
-        {:keys [params x stable?]} state]
-    ;; Frame loop: step the engine by the real time between frames.
+  (let [[state set-state!]   (use-state #(engine/create (new-seed)))
+        [motion set-motion!] (use-state :waiting)
+        [tilt set-tilt!]     (use-state [0.0 0.0])
+        ;; The frame loop reads the latest tilt without re-rendering for it.
+        tilt-ref             (use-ref [0.0 0.0])
+        level-y              (use-ref nil)
+        last-clicks          (use-ref 0)
+        {:keys [params x stable? clicks]} state]
+    ;; Frame loop: step the engine by the real time between frames, with the
+    ;; current tilt as a steady push.
     (use-effect
      (fn []
        (let [raf  (atom nil)
              last (atom nil)
              tick (fn tick [now]
                     (when-let [prev @last]
-                      (let [dt (/ (- now prev) 1000)]
-                        (set-state! #(engine/step % dt))))
+                      (let [dt      (/ (- now prev) 1000)
+                            [tx ty] @tilt-ref]
+                        (set-state!
+                         (fn [s]
+                           (engine/step s dt (when (or (not= 0 tx) (not= 0 ty))
+                                               (engine/tilt-disturbance (:params s) tx ty)))))))
                     (reset! last now)
                     (reset! raf (js/requestAnimationFrame tick)))]
          (reset! raf (js/requestAnimationFrame tick))
          #(js/cancelAnimationFrame @raf)))
      [])
+    ;; Motion sensor: tilt and shake.
+    (use-effect
+     (fn []
+       (let [timer (js/setTimeout #(set-motion! (fn [m] (if (= m :waiting) :none m)))
+                                  no-sensor-after-ms)
+             stop  (phone/start-motion!
+                    {:level-y          level-y
+                     :on-first-reading #(set-motion! :live)
+                     :on-tilt          (fn [tx ty]
+                                         (reset! tilt-ref [tx ty])
+                                         (set-tilt! [tx ty]))
+                     :on-shake         (fn [strength]
+                                         (set-state! #(engine/shake % strength)))})]
+         #(do (js/clearTimeout timer) (stop))))
+     [])
+    ;; A short buzz each time a uniselector clicks.
+    (use-effect
+     (fn []
+       (when (> clicks @last-clicks) (phone/buzz!))
+       (reset! last-clicks clicks)
+       js/undefined)
+     [clicks])
     ($ :main.homeostat
        ($ :h1 "Pocket homeostat")
        ($ :div.dials
@@ -94,10 +146,18 @@
                      :role "status"}
           (when stable? ($ :span.badge "Stable"))
           ($ :span (status-text state)))
+       ($ :div.motion
+          ($ level-bubble {:tilt-x (first tilt) :tilt-y (second tilt)})
+          ($ :p.hint (motion-text motion)))
        ($ :p.hint "Tap a dial to flick its needle. When a needle stays outside "
-          "the shaded zone, that unit rewires itself at random.")
-       ($ :button.rewire {:on-click #(set-state! (fn [s] (engine/reset s (new-seed))))}
-          "New wiring"))))
+          "the shaded zone, that unit rewires itself at random and the phone buzzes.")
+       ($ :div.buttons
+          (when (not= motion :live)
+            ($ :button.action {:on-click #(set-state! engine/shake)} "Shake"))
+          (when (= motion :live)
+            ($ :button.action.quiet {:on-click #(reset! level-y nil)} "Set level here"))
+          ($ :button.action {:on-click #(set-state! (fn [s] (engine/reset s (new-seed))))}
+             "New wiring")))))
 
 (defonce root
   (uix.dom/create-root (js/document.getElementById "root")))

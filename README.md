@@ -4,13 +4,26 @@ A small Android toy based on W. Ross Ashby's homeostat: four linked units that
 keep themselves stable, and rewire themselves at random when a disturbance
 pushes them out of bounds. You'll shake or tilt the phone to disturb them.
 
-This is milestone 2: the engine and four live dials. Tap the left or right half
-of a dial to flick its needle that way. When a needle stays outside the shaded
-safe zone for a moment, that unit's uniselector clicks: the dial flashes and
-the unit picks new random input weights. The strip under the dials counts the
-clicks in the current hunt and shows a Stable badge once every needle has
-stayed in its zone for three seconds. Shaking, tilting and the buzz come in
-milestone 3.
+This is milestone 3: the four live dials now feel the phone.
+
+- **Tap** the left or right half of a dial to flick its needle that way.
+- **Tilt** the phone to push the needles steadily. Left or right pushes every
+  needle that way; forward or back pushes the top pair one way and the bottom
+  pair the other. The little spirit level shows the tilt the needles feel.
+  "Set level here" makes the way you're holding the phone count as level.
+- **Shake** the phone to kick every needle in a random direction.
+
+When a needle stays outside the shaded safe zone for a moment, that unit's
+uniselector clicks: the dial flashes, the phone buzzes, and the unit picks new
+random input weights. The strip under the dials counts the clicks in the
+current hunt and shows a Stable badge once every needle has stayed in its zone
+for three seconds.
+
+Hold a tilt and watch: the units keep rewiring until they find a wiring that
+holds every needle in its zone despite the push. That is Ashby's
+ultrastability, adapting to a lasting change rather than just a knock.
+
+In a desktop browser there's no motion sensor, so a Shake button stands in.
 
 ## How the model works
 
@@ -25,8 +38,14 @@ new random values in [-1, 1]. The random generator (mulberry32) is seeded and
 kept in the state, so a seed always gives the same run on either platform.
 
 The constants are in `default-params`: gain 6, damping 1.6, safe zone at 1.0,
-end stops at 1.5, dwell 0.4 s, stable after 3 s. With these, all of 100 random
-starts settled, half within about 5.5 s and the slowest in about 18 s.
+end stops at 1.5, dwell 0.4 s, stable after 3 s, tilt gain 6, shake kick 6.
+With these, all of 100 random starts settled, half within about 5.5 s and the
+slowest in about 18 s. A steady tilt `d` adds to `a_i`
+(`tilt-disturbance`), and a shake adds a kick to each `v_i` (`shake`).
+
+`src/homeostat/phone.cljs` turns the browser's `devicemotion` events into a
+smoothed tilt (with a 3 degree dead zone, so a hand's wobble counts as level)
+and shakes (over 14 m/s²), and buzzes with `@capacitor/haptics`.
 
 Stack: ClojureScript with [shadow-cljs](https://github.com/thheller/shadow-cljs)
 and [UIx](https://github.com/pitch-io/uix) (React), wrapped as an Android app by
@@ -83,6 +102,7 @@ npx cap open android # open the Android project in Android Studio
 ## Layout
 
 - `src/homeostat/engine.cljc`: the homeostat model.
+- `src/homeostat/phone.cljs`: motion sensor in, haptic buzz out.
 - `src/homeostat/app.cljs`: the frame loop and the UIx dials.
 - `test/homeostat/engine_test.cljc`: engine tests, run on both platforms.
 - `public/`: `index.html`, CSS, and the compiled `js/` (not committed).

@@ -87,7 +87,16 @@ h1 { margin: 0; font-weight: 600; letter-spacing: 0.02em; font-size: 1.6rem; }
 
 .hint { color: var(--muted); max-width: 24rem; line-height: 1.45; margin: 0; font-size: 0.9rem; }
 
-.rewire {
+.motion { display: flex; align-items: center; gap: 0.75rem; max-width: 24rem; text-align: left; }
+.level { width: 2.75rem; height: 2.75rem; flex: none; }
+.level-ring { fill: none; stroke: #4a463c; stroke-width: 2; }
+.level-centre { fill: none; stroke: var(--zone); stroke-width: 1.5; }
+.level-dot { fill: var(--accent); }
+
+.buttons { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+.action.quiet { background: var(--panel); color: var(--fg); }
+
+.action {
   font: inherit;
   color: var(--bg);
   background: var(--accent);
