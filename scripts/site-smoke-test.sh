@@ -25,7 +25,7 @@ fail() {
 }
 
 for text in "The pocket homeostat" "Springs and coupling" "Ultrastability" \
-            'class="katex"' 'class="sidenote"' "New wiring" "Principia Cybernetica"; do
+            'class="katex"' 'class="sidenote"' "New wiring" "Full screen" "Principia Cybernetica"; do
   grep -qF -- "$text" <<<"$dom" || fail "Missing \"$text\""
 done
 

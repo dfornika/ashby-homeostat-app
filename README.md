@@ -36,7 +36,10 @@ GitHub Pages from `main` at https://dfornika.github.io/ashby-homeostat-app/
 
 Taps work everywhere. Tilt and shake work in browsers that share the motion
 sensor: Chrome on Android does so without asking, and Safari on iOS asks
-first, through a "Use motion sensor" button.
+first, through a "Use motion sensor" button. A "Full screen" button above the
+dials gives them the whole screen, through the browser's Fullscreen API, or as
+an overlay on the page where there's no such API (Safari on iPhone). Esc or
+"Exit full screen" leaves.
 
 ```sh
 npm run site:dev     # live-reloading page at http://localhost:8081
