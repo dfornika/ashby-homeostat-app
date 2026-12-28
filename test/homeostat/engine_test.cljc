@@ -131,3 +131,33 @@
       (let [s (loop [s (e/create seed)]
                 (if (or (:stable? s) (> (:t s) 200)) s (recur (e/step s (/ 1.0 60) d))))]
         (is (:stable? s) (str "seed " seed " did not adapt to the tilt"))))))
+
+(deftest a-locked-unit-never-clicks
+  (let [s0 (-> (e/create 11 {:units 2 :damping 0.0 :self-weight 0.0})
+               (assoc :x [1.4 1.4] :v [0.0 0.0])
+               (assoc :w [[0.0 0.0] [0.0 0.0]])
+               (e/lock 0 true))
+        s  (run-for s0 2)]
+    (is (e/locked? s 0))
+    (is (nil? (get-in s [:clicked-at 0])) "the locked unit kept its wiring")
+    (is (= [0.0 0.0] (get-in s [:w 0])))
+    (is (some? (get-in s [:clicked-at 1])) "the other unit still clicks")
+    (testing "unlocking lets it click again"
+      (let [s (run-for (e/lock s 0 false) 1)]
+        (is (some? (get-in s [:clicked-at 0])))))))
+
+(deftest locks-survive-a-new-wiring
+  (let [s (-> (e/create 1) (e/lock 2 true) (e/reset 5))]
+    (is (= #{2} (:locked s)))
+    (is (= (:w (e/create 5)) (:w s)))))
+
+(deftest settings-change-live-within-their-ranges
+  (let [s (e/create 1)]
+    (is (= 2.5 (get-in (e/set-param s :damping 2.5) [:params :damping])))
+    (is (= 1.4 (get-in (e/set-param s :limit 9) [:params :limit])) "clamped below the end stop")
+    (is (= 2.0 (get-in (e/set-param s :shake-kick 0) [:params :shake-kick])))
+    (is (= s (e/set-param s :gain 100)) "only adjustable params change")
+    (testing "a wider safe zone means fewer needles count as out"
+      (let [s (assoc s :x [1.2 0.0 0.0 0.0])]
+        (is (not (e/in-zone? s 0)))
+        (is (e/in-zone? (e/set-param s :limit 1.3) 0))))))

@@ -88,7 +88,7 @@
      overlay?]))
 
 (defui demo []
-  (let [{:keys [state kick!] :as h} (ui/use-homeostat)
+  (let [{:keys [state kick! wiring? set-wiring!] :as h} (ui/use-homeostat)
         ref                         (use-ref nil)
         [full? toggle! overlay?]    (use-full-screen ref)]
     ($ :figure.demo {:ref ref
@@ -104,7 +104,7 @@
              {:on-click toggle!
               :aria-pressed full?}
              (if full? "Exit full screen" "Full screen")))
-       ($ ui/dials {:state state :on-kick kick!})
+       ($ ui/dials {:state state :on-kick kick! :wiring? wiring? :set-wiring! set-wiring!})
        ($ ui/status-line {:state state})
        ($ ui/controls h))))
 
@@ -215,6 +215,26 @@
                holding: after a while they find a wiring in which the push is
                balanced and every needle sits inside its zone again, off centre but
                steady."))
+
+     ($ :section
+        ($ :h2 "Seeing the wiring")
+        ($ :p "Show wiring draws the twelve weights over the dials. Each curve is one
+               unit pushing another, and the dot at its end marks the unit being
+               pushed. A thick curve is a strong push. A warm curve means the
+               pushed needle is moved the same way as the pusher; a cool one, the
+               opposite way. When a unit rewires, the curves coming into it flash
+               and change, and the others stay as they were, because a uniselector
+               only changes its own unit’s inputs.")
+        ($ :p "Settings lets you change the friction, the size of the safe zone and
+               how hard a shake knocks the needles, pause the machine, and lock any
+               unit’s uniselector so that its wiring can’t change."
+           ($ sidenote {:id "sn-lock"}
+              "Ashby ran experiments like this with his own machine, holding some
+               units’ uniselectors fixed to see how the rest adapted around them."))
+        ($ :p "Locking is a good way to see what the uniselectors are doing. Lock
+               all four and the machine is merely stable or unstable, as wired.
+               Lock three and the fourth has to find, on its own, inputs that make
+               the whole system settle. Sometimes it can’t."))
 
      ($ :section
         ($ :h2 "Things to try")

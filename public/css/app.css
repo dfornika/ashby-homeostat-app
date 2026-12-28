@@ -104,3 +104,40 @@ h1 { margin: 0; font-weight: 600; letter-spacing: 0.02em; font-size: 1.6rem; }
   border-radius: 999px;
   padding: 0.6rem 1.4rem;
 }
+
+/* ---- Wiring view ---- */
+
+.dials { position: relative; }
+.dials.swipeable { touch-action: none; }
+.dials.wiring-on .dial svg { opacity: 0.35; }
+.wiring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.wiring path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: 0.85; }
+.wiring .pos path { stroke: var(--accent); }
+.wiring .neg path { stroke: #6fa8dc; }
+.wiring .pos circle { fill: var(--accent); }
+.wiring .neg circle { fill: #6fa8dc; }
+.wiring .fresh path { animation: fresh 0.8s ease-out; }
+@keyframes fresh { from { opacity: 1; stroke: var(--fg); } }
+.wiring-key { font-size: 0.85rem; }
+.pos-key { color: var(--accent); }
+.neg-key { color: #6fa8dc; }
+.dial.locked .label { fill: var(--accent); }
+
+/* ---- Settings ---- */
+
+.settings {
+  width: min(100%, 26rem);
+  background: var(--panel);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  text-align: left;
+}
+.setting { display: grid; grid-template-columns: 7.5rem 1fr 3rem; align-items: center; gap: 0.6rem; }
+.setting input[type="range"] { accent-color: var(--accent); width: 100%; }
+.setting .readout { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+.setting-name { color: var(--muted); font-size: 0.9rem; }
+.locks { grid-template-columns: 7.5rem repeat(4, auto); justify-content: start; }
+.lock input { accent-color: var(--accent); }

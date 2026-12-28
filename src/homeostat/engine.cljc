@@ -112,13 +112,38 @@
       :calm-time  0.0        ; seconds every needle has been in its zone
       :stable?    false      ; every needle has been calm for :stable-after
       :settled?   false      ; became stable since the latest click
-
+      :locked     #{}        ; units whose uniselector is switched off
       :rng        rng})))
 
 (defn reset
-  "A fresh start from a new seed, keeping the current params."
+  "A fresh start from a new seed: every unit gets new wiring. Keeps the
+  current params and which uniselectors are locked."
   [state seed]
-  (create seed (:params state)))
+  (assoc (create seed (:params state)) :locked (:locked state #{})))
+
+(defn lock
+  "Locks or unlocks unit's uniselector. A locked unit keeps its current
+  input weights however far its needle goes, as in Ashby's experiments
+  where he held some uniselectors fixed."
+  [state unit locked?]
+  (-> state
+      (update :locked (fnil (if locked? conj disj) #{}) unit)
+      (assoc-in [:out-time unit] 0.0)))
+
+(defn locked? [state unit] (contains? (:locked state) unit))
+
+(def adjustable
+  "The params that can change while the homeostat runs, with their ranges."
+  {:damping    [0.4 3.0]
+   :limit      [0.5 1.4]
+   :shake-kick [2.0 12.0]})
+
+(defn set-param
+  "Changes one adjustable param while running, clamped to its range."
+  [state k value]
+  (if-let [[lo hi] (adjustable k)]
+    (assoc-in state [:params k] (max lo (min hi (double value))))
+    state))
 
 (defn kick
   "Flicks one unit's needle: adds amount to its velocity."
@@ -200,7 +225,7 @@
   (let [{:keys [limit dwell]} params]
     (reduce
      (fn [s i]
-       (if (> (abs (nth x i)) limit)
+       (if (and (> (abs (nth x i)) limit) (not (locked? s i)))
          (let [s (update-in s [:out-time i] + dt)]
            (if (>= (get-in s [:out-time i]) dwell)
              (rewire-unit s i)

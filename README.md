@@ -25,6 +25,14 @@ ultrastability, adapting to a lasting change rather than just a knock.
 
 In a desktop browser there's no motion sensor, so a Shake button stands in.
 
+- **Show wiring** (or swipe up on the dials in the app) draws the 12 weights
+  over the dials: one curve per unit pushing another, ending in a dot at the
+  pushed unit, thicker for stronger, warm for pushing the same way and cool
+  for the opposite way. Curves into a unit that just rewired flash.
+- **Settings** changes the damping, the safe-zone size and the shake strength
+  while it runs, pauses it, and locks any unit's uniselector so its wiring
+  can't change, as Ashby did in some of his experiments.
+
 ## The web page
 
 The same homeostat also runs in a browser, set in an explanation of what it
@@ -58,6 +66,9 @@ in JavaScript. Each needle is a damped spring fed by the other units:
 centre. A uniselector replaces its unit's row of `w` (except that -1) with
 new random values in [-1, 1]. The random generator (mulberry32) is seeded and
 kept in the state, so a seed always gives the same run on either platform.
+
+`lock` switches a unit's uniselector off and on, and `set-param` changes
+`:damping`, `:limit` or `:shake-kick` within the ranges in `adjustable`.
 
 The constants are in `default-params`: gain 6, damping 1.6, safe zone at 1.0,
 end stops at 1.5, dwell 0.4 s, stable after 3 s, tilt gain 6, shake kick 6.
