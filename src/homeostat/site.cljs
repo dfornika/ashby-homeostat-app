@@ -5,7 +5,7 @@
   (:require ["katex" :as katex-module]
             [homeostat.engine :as engine]
             [homeostat.ui :as ui]
-            [uix.core :refer [defui $]]
+            [uix.core :refer [defui $ use-state use-effect use-ref]]
             [uix.dom]))
 
 ;; ---------------------------------------------------------------------------
@@ -42,15 +42,68 @@
 ;; ---------------------------------------------------------------------------
 ;; The live demo
 
+(defn- native-fullscreen?
+  "True where the browser can make one element fill the screen. iPhone
+  Safari can't, so there the demo covers the page instead."
+  []
+  (and (exists? js/document.fullscreenEnabled) js/document.fullscreenEnabled))
+
+(defn- fullscreen-element [] (.-fullscreenElement js/document))
+
+(defn- use-full-screen
+  "Full screen for the element in ref: [full? toggle!]. Uses the Fullscreen
+  API where there is one, else a fixed overlay. Esc leaves either way."
+  [ref]
+  (let [[full? set-full!]       (use-state false)
+        [overlay? set-overlay!] (use-state false)]
+    ;; Keep in step with the browser, which can leave full screen by itself
+    ;; (Esc, the back gesture).
+    (use-effect
+     (fn []
+       (let [on-change #(set-full! (some? (fullscreen-element)))]
+         (.addEventListener js/document "fullscreenchange" on-change)
+         #(.removeEventListener js/document "fullscreenchange" on-change)))
+     [])
+    ;; Esc closes the overlay, and the page behind it stops scrolling.
+    (use-effect
+     (fn []
+       (if-not overlay?
+         js/undefined
+         (let [on-key (fn [^js e] (when (= "Escape" (.-key e)) (set-overlay! false)))
+               body   (.-body js/document)]
+           (.add (.-classList body) "demo-overlay-open")
+           (.addEventListener js/document "keydown" on-key)
+           #(do (.remove (.-classList body) "demo-overlay-open")
+                (.removeEventListener js/document "keydown" on-key)))))
+     [overlay?])
+    [(or full? overlay?)
+     (fn []
+       (cond
+         overlay?          (set-overlay! false)
+         (fullscreen-element) (.exitFullscreen js/document)
+         (native-fullscreen?)
+         (-> (.requestFullscreen @ref)
+             (.catch (fn [_] (set-overlay! true))))
+         :else             (set-overlay! true)))
+     overlay?]))
+
 (defui demo []
-  (let [{:keys [state kick!] :as h} (ui/use-homeostat)]
-    ($ :figure.demo
+  (let [{:keys [state kick!] :as h} (ui/use-homeostat)
+        ref                         (use-ref nil)
+        [full? toggle! overlay?]    (use-full-screen ref)]
+    ($ :figure.demo {:ref ref
+                     :class (str (when full? "full ") (when overlay? "overlay"))}
        ($ marginnote {:id "mn-demo"}
           "Tap the left or right half of a dial to flick its needle that way. "
           "On a phone, tilt it for a steady push or shake it for a knock. "
           "When a needle stays outside its shaded zone for "
           (get-in state [:params :dwell]) " s, that unit rewires itself at "
           "random: the dial flashes, and on a phone it buzzes.")
+       ($ :div.demo-bar
+          ($ :button.action.quiet.full-toggle
+             {:on-click toggle!
+              :aria-pressed full?}
+             (if full? "Exit full screen" "Full screen")))
        ($ ui/dials {:state state :on-kick kick!})
        ($ ui/status-line {:state state})
        ($ ui/controls h))))
