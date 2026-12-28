@@ -67,6 +67,8 @@
    :end         1.5    ; end stop of the dial
    :dwell       0.4    ; seconds out of the zone before a uniselector clicks
    :stable-after 3.0   ; seconds with every needle in its zone to call it stable
+   :tilt-gain   6.0    ; push on each needle per unit of tilt (1.0 is on its side)
+   :shake-kick  6.0    ; velocity a shake gives each needle, in a random direction
    :max-substep (/ 1.0 240.0)
    :max-dt      0.1})  ; longer frame gaps (a backgrounded app) are cut to this
 
@@ -122,6 +124,34 @@
   "Flicks one unit's needle: adds amount to its velocity."
   [state unit amount]
   (update-in state [:v unit] + amount))
+
+(defn shake
+  "Kicks every needle by :shake-kick (times strength, default 1) in a
+  random direction, using the state's own random generator."
+  ([state] (shake state 1.0))
+  ([state strength]
+   (let [{:keys [units shake-kick]} (:params state)
+         [rs rng] (random-weights (:rng state) units)]
+     (-> state
+         (assoc :rng rng)
+         (update :v (fn [v]
+                      (mapv (fn [vi r] (+ vi (* strength shake-kick (if (neg? r) -1.0 1.0))))
+                            v rs)))))))
+
+(defn tilt-disturbance
+  "Turns a tilt into a steady push on each needle, for step.
+
+  tilt-x is left (-) to right (+), tilt-y is back (-) to forward (+), each
+  from -1 to 1 (1 is the phone on its side). Tilting left or right pushes
+  every needle that way. Tilting forward or back pushes the top row of dials
+  one way and the bottom row the other. Units are laid out in rows of two:
+  0 1 on top, 2 3 below."
+  [params tilt-x tilt-y]
+  (let [{:keys [units tilt-gain]} params]
+    (mapv (fn [i]
+            (let [row-sign (if (< i 2) 1.0 -1.0)]
+              (* tilt-gain (+ tilt-x (* row-sign tilt-y)))))
+          (range units))))
 
 ;; ---------------------------------------------------------------------------
 ;; Stepping

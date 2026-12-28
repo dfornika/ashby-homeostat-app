@@ -95,3 +95,39 @@
 (deftest big-frame-gaps-are-capped
   (let [s (e/step (e/create 4) 10.0)]
     (is (< (:t s) 0.2))))
+
+(deftest level-means-no-push
+  (is (= [0.0 0.0 0.0 0.0] (e/tilt-disturbance e/default-params 0.0 0.0))))
+
+(deftest tilt-pushes-by-row
+  (let [gain (:tilt-gain e/default-params)]
+    (testing "left-right tilt pushes every needle the same way"
+      (is (= (vec (repeat 4 (* gain 0.5))) (e/tilt-disturbance e/default-params 0.5 0.0))))
+    (testing "forward-back tilt pushes the two rows opposite ways"
+      (is (= [(* gain 0.5) (* gain 0.5) (* gain -0.5) (* gain -0.5)]
+             (e/tilt-disturbance e/default-params 0.0 0.5))))))
+
+(deftest a-steady-push-offsets-a-lone-unit
+  ;; A lone unit settles where its spring balances the push: x = d / gain.
+  (let [s0 (e/create 3 {:units 1})
+        {:keys [gain]} (:params s0)
+        s  (reduce (fn [s _] (e/step s (/ 1.0 60) [3.0])) s0 (range (* 20 60)))]
+    (is (< (abs (- (first (:x s)) (/ 3.0 gain))) 1e-3))))
+
+(deftest shake-kicks-every-needle
+  (let [s0   (e/create 8)
+        s    (e/shake s0)
+        kick (get-in s0 [:params :shake-kick])]
+    (is (every? #(== kick (abs %)) (map - (:v s) (:v s0))))
+    (is (not= (:rng s0) (:rng s)) "shake draws from the generator")
+    (is (= s (e/shake s0)) "and is repeatable")
+    (is (every? #(== (* 2 kick) (abs %)) (map - (:v (e/shake s0 2.0)) (:v s0))))))
+
+(deftest adapts-to-a-steady-tilt
+  ;; Ultrastability: under a steady tilt, the units keep rewiring until they
+  ;; find a wiring that holds every needle in its zone despite the push.
+  (let [d (e/tilt-disturbance e/default-params 0.4 0.0)]
+    (doseq [seed (range 10)]
+      (let [s (loop [s (e/create seed)]
+                (if (or (:stable? s) (> (:t s) 200)) s (recur (e/step s (/ 1.0 60) d))))]
+        (is (:stable? s) (str "seed " seed " did not adapt to the tilt"))))))
